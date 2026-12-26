@@ -60,6 +60,8 @@ import com.amarpomo.app.core.glass.components.GlassCard
 import com.amarpomo.app.core.glass.components.GlassIconButton
 import com.amarpomo.app.core.glass.components.GlassSnackbar
 import com.amarpomo.app.core.glass.liquidGlass
+import com.amarpomo.app.core.glass.components.GlassIconButton
+import com.amarpomo.app.core.glass.components.GlassSnackbar
 import com.amarpomo.app.core.ui.AmarTopBar
 import com.amarpomo.app.core.ui.AppIcons
 import com.amarpomo.app.core.ui.formatDuration
@@ -72,8 +74,6 @@ import kotlin.math.cos
 fun StopwatchRoute(
     viewModel: StopwatchViewModel,
     darkTheme: Boolean,
-    glassEnabled: Boolean,
-    onToggleGlass: () -> Unit,
     onToggleTheme: () -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
@@ -99,8 +99,6 @@ fun StopwatchRoute(
         state = state,
         onIntent = viewModel::onIntent,
         darkTheme = darkTheme,
-        glassEnabled = glassEnabled,
-        onToggleGlass = onToggleGlass,
         onToggleTheme = onToggleTheme,
         snackbarHostState = snackbarHostState,
         bottomContentPadding = bottomContentPadding,
@@ -113,8 +111,6 @@ fun StopwatchScreen(
     state: StopwatchUiState,
     onIntent: (StopwatchIntent) -> Unit,
     darkTheme: Boolean,
-    glassEnabled: Boolean,
-    onToggleGlass: () -> Unit,
     onToggleTheme: () -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomContentPadding: Dp,
@@ -128,8 +124,6 @@ fun StopwatchScreen(
         ) {
             AmarTopBar(
                 subtitle = "Stopwatch",
-                glassEnabled = glassEnabled,
-                onToggleGlass = onToggleGlass,
                 darkTheme = darkTheme,
                 onToggleTheme = onToggleTheme,
             )
@@ -195,20 +189,20 @@ private fun TimerDisc(
     val discStyle = remember {
         GlassStyle(
             blurRadiusDp = 8f,
-            refractionHeight = 0.55f,
-            refractionAmount = 0.55f,
-            lensMaxDp = 56f,
-            surfaceOpacity = 0.34f,
+            refractionHeight = 0.6f,
+            refractionAmount = 0.6f,
+            lensMaxDp = 60f,
+            surfaceOpacity = 0.26f,
             dispersion = 1f,
-            vibrancy = 1f,
+            vibrancy = 1.1f,
             highlightAlpha = 1f,
-            rimWidthDp = 0.6f,
+            rimWidthDp = 0.9f,
             maxCornerFraction = 0.5f,
             highlight = Highlight.Default,
             shadow = Shadow.Default.copy(
-                radius = 36.dp,
-                offset = DpOffset(0.dp, 16.dp),
-                color = Color.Black.copy(alpha = 0.26f),
+                radius = 40.dp,
+                offset = DpOffset(0.dp, 18.dp),
+                color = Color.Black.copy(alpha = 0.3f),
             ),
         )
     }
@@ -243,9 +237,9 @@ private fun TimerDisc(
                     val sweep = Brush.sweepGradient(
                         colors = listOf(
                             palette.accent.copy(alpha = 0f),
-                            palette.accent.copy(alpha = 0.92f),
+                            palette.accent.copy(alpha = 0.95f),
                             palette.accentSecondary.copy(alpha = 0.95f),
-                            palette.accentTertiary.copy(alpha = 0.9f),
+                            palette.accentTertiary.copy(alpha = 0.92f),
                             palette.accent.copy(alpha = 0f),
                         ),
                         center = center,
@@ -266,8 +260,8 @@ private fun TimerDisc(
                     val sweep = Brush.sweepGradient(
                         colors = listOf(
                             palette.accent.copy(alpha = 0f),
-                            palette.accent.copy(alpha = 0.7f),
-                            palette.accentSecondary.copy(alpha = 0.7f),
+                            palette.accent.copy(alpha = 0.75f),
+                            palette.accentSecondary.copy(alpha = 0.75f),
                             palette.accent.copy(alpha = 0f),
                         ),
                         center = center,
@@ -281,7 +275,7 @@ private fun TimerDisc(
                             topLeft = topLeft,
                             size = ringSize,
                             style = ringStroke,
-                            alpha = 0.7f,
+                            alpha = 0.75f,
                         )
                     }
                 }
@@ -360,12 +354,18 @@ private fun StopwatchControls(
     val palette = LocalGlassPalette.current
     val primaryStyle = remember {
         GlassStyle.Primary.copy(
-            surfaceOpacity = 0.9f,
+            surfaceOpacity = 0.95f,
             shadow = Shadow.Default.copy(
-                radius = 20.dp,
-                offset = DpOffset(0.dp, 9.dp),
-                color = Color.Black.copy(alpha = 0.24f),
+                radius = 22.dp,
+                offset = DpOffset(0.dp, 10.dp),
+                color = Color.Black.copy(alpha = 0.28f),
             ),
+        )
+    }
+    // Destructive red-style glass for End.
+    val endStyle = remember {
+        GlassStyle.Destructive.copy(
+            surfaceOpacity = 0.7f,
         )
     }
     val primaryLabel: String
@@ -411,6 +411,20 @@ private fun StopwatchControls(
             contentColor = palette.onAccent,
             horizontalPadding = 20.dp,
         )
+        if (state.isRunning) {
+            GlassButton(
+                text = "End",
+                icon = null,
+                onClick = { onIntent(StopwatchIntent.End) },
+                enabled = true,
+                modifier = Modifier.width(120.dp),
+                height = 64.dp,
+                style = endStyle,
+                tint = Color(0xFFFF6B6B), // red glass tint
+                contentColor = Color.Black,
+                horizontalPadding = 16.dp,
+            )
+        }
     }
 }
 
@@ -477,7 +491,7 @@ private fun TodayCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = if (state.todaySessionCount > 0) "saved today" else "reset to save",
+                    text = if (state.todaySessionCount > 0) "saved today" else "end to save",
                     color = palette.contentFaint,
                     style = MaterialTheme.typography.bodySmall,
                 )

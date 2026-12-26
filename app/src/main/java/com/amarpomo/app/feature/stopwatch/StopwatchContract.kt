@@ -19,8 +19,11 @@ sealed interface StopwatchIntent {
     /** Start → Pause → Resume, depending on the current status. */
     data object Toggle : StopwatchIntent
 
-    /** Ends the run, persists it (if ≥ 1 s), and clears the stopwatch. */
+    /** Clears the stopwatch to Idle without saving a session and without any effect. */
     data object Reset : StopwatchIntent
+
+    /** Finishes the current run, persists it if ≥ 1 s, and clears the stopwatch. */
+    data object End : StopwatchIntent
 }
 
 sealed interface StopwatchEffect {

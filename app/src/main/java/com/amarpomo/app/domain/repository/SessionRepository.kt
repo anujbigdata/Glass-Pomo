@@ -11,4 +11,10 @@ interface SessionRepository {
     fun observeAllSessions(): Flow<List<StopwatchSession>>
 
     suspend fun addSession(session: StopwatchSession): Long
+
+    /** Every session, newest first — used for exporting a backup. */
+    suspend fun exportSessions(): List<StopwatchSession>
+
+    /** Replace the entire session table with the given sessions (import/restore). */
+    suspend fun replaceAllSessions(sessions: List<StopwatchSession>)
 }

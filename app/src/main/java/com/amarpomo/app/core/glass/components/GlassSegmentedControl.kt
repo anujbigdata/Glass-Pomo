@@ -64,7 +64,7 @@ fun <T> GlassSegmentedControl(
     val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
     val thumbStyle = remember(palette.isDark) {
         GlassStyle.Pill.copy(
-            surfaceOpacity = if (palette.isDark) 0.16f else 0.66f,
+            surfaceOpacity = if (palette.isDark) 0.42f else 0.72f,
             shadow = null,
         )
     }

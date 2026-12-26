@@ -24,7 +24,17 @@ sealed interface StatsIntent {
     data object Next : StatsIntent
     data object JumpToNow : StatsIntent
     data class SelectBucket(val index: Int) : StatsIntent
+    /** Requests an export JSON payload from the ViewModel. */
+    data object ExportData : StatsIntent
+    /** Requests an import from the given JSON text. */
+    data class ImportData(val json: String) : StatsIntent
 }
 
-/** Stats has no one-shot effects; kept for MVI symmetry. */
-sealed interface StatsEffect
+sealed interface StatsEffect {
+    /** Carries the exported JSON payload for the screen to write via SAF. */
+    data class ExportReady(val json: String) : StatsEffect
+    /** Reported after an import/restore completes successfully. */
+    data class Imported(val sessionCount: Int) : StatsEffect
+    /** Reported when import/export fails. */
+    data class Failure(val message: String) : StatsEffect
+}

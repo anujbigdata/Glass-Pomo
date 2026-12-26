@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.amarpomo.app.AppContainer
 import com.amarpomo.app.domain.model.StatsPeriod
 import com.amarpomo.app.domain.usecase.ObserveStatsUseCase
+import com.amarpomo.app.domain.usecase.SessionBackupUseCase
 import com.amarpomo.app.domain.usecase.StatsCalculator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,11 +21,12 @@ import java.time.LocalDate
 
 /**
  * Drives the stats screen: selected period + normalized anchor date, the observed
- * [com.amarpomo.app.domain.model.StatsSnapshot] for that range, and the currently
- * inspected chart bucket.
+ * [com.amarpomo.app.domain.model.StatsSnapshot] for that range, the currently
+ * inspected chart bucket, and backup import/export.
  */
 class StatsViewModel(
     private val observeStats: ObserveStatsUseCase,
+    private val sessionBackup: SessionBackupUseCase,
 ) : ViewModel() {
 
     private data class Query(val period: StatsPeriod, val anchor: LocalDate)
@@ -38,6 +40,9 @@ class StatsViewModel(
         StatsUiState(period = initialQuery.period, anchor = initialQuery.anchor)
     )
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
+
+    private val _effects = MutableStateFlow<StatsEffect?>(null)
+    val effects: StateFlow<StatsEffect?> = _effects.asStateFlow()
 
     private var currentQuery = initialQuery
     private var observeJob: Job? = null
@@ -53,6 +58,8 @@ class StatsViewModel(
             StatsIntent.Next -> moveAnchor(+1)
             StatsIntent.JumpToNow -> jumpToNow()
             is StatsIntent.SelectBucket -> toggleBucket(intent.index)
+            StatsIntent.ExportData -> exportData()
+            is StatsIntent.ImportData -> importData(intent.json)
         }
     }
 
@@ -93,6 +100,28 @@ class StatsViewModel(
         }
     }
 
+    private fun exportData() {
+        viewModelScope.launch {
+            try {
+                val json = sessionBackup.exportJson()
+                _effects.update { StatsEffect.ExportReady(json) }
+            } catch (e: Exception) {
+                _effects.update { StatsEffect.Failure("Export failed: ${e.message}") }
+            }
+        }
+    }
+
+    private fun importData(json: String) {
+        viewModelScope.launch {
+            try {
+                val sessionCount = sessionBackup.importJson(json)
+                _effects.update { StatsEffect.Imported(sessionCount) }
+            } catch (e: Exception) {
+                _effects.update { StatsEffect.Failure("Import failed: ${e.message}") }
+            }
+        }
+    }
+
     private fun applyQuery(next: Query) {
         if (next == currentQuery) return
         currentQuery = next
@@ -124,7 +153,12 @@ class StatsViewModel(
         private val DEFAULT_PERIOD = StatsPeriod.WEEKLY
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { StatsViewModel(container.observeStats) }
+            initializer {
+                StatsViewModel(
+                    observeStats = container.observeStats,
+                    sessionBackup = container.sessionBackup,
+                )
+            }
         }
     }
 }

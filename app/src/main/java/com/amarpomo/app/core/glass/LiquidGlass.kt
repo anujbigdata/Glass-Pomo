@@ -40,9 +40,10 @@ fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
 /**
  * Renders this composable as a liquid-glass surface sampling [LocalAppBackdrop].
  *
+ * Liquid glass is always on; [tier] comes from the frame-time governor.
  * - Full tier (API 33+): colour vibrancy → blur → AGSL lens refraction with dispersion.
  * - Frost tier (API 31–32, or when the governor downgrades): doubled blur, no lens.
- * - Lightweight (glass off, or governor's lowest tier): translucent tint + rim + shadow only.
+ * - Lightweight (governor's lowest tier): translucent tint + rim + shadow only.
  *
  * Pixel parameters come from the C++ optics solver via [GlassNativeEngine.computeOptics]
  * (with a Kotlin fallback), using the backdrop's reduced recording resolution.
@@ -54,13 +55,12 @@ fun Modifier.liquidGlass(
     tint: Color? = null,
 ): Modifier {
     val palette = LocalGlassPalette.current
-    val enabled = LocalGlassEnabled.current
     val tier = LocalGlassTier.current
     val resolutionScale = LocalGlassScale.current
     val backdrop = LocalAppBackdrop.current
     val effectiveTint = tint ?: palette.glassTint
 
-    if (!enabled || !isGlassSupported() || tier == GlassTier.LIGHTWEIGHT || resolutionScale <= 0f) {
+    if (!isGlassSupported() || tier == GlassTier.LIGHTWEIGHT || resolutionScale <= 0f) {
         return lightweightGlass(shape = shape, style = style, tint = effectiveTint)
     }
 
@@ -97,7 +97,7 @@ fun Modifier.liquidGlass(
 
 /**
  * No-sampling glass: translucent tint, gradient rim highlight, hairline border and a
- * soft drop shadow. Used when glass is off, on the governor's lowest tier, or below API 31.
+ * soft drop shadow. Used on the governor's lowest tier or below API 31.
  */
 @Composable
 fun Modifier.lightweightGlass(

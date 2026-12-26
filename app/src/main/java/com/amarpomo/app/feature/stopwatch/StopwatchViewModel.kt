@@ -38,7 +38,14 @@ import kotlinx.coroutines.withContext
  * Elapsed time is always derived from the monotonic clock inside [ActiveStopwatch]
  * (`accumulated + elapsedRealtime - runningSince`). The 16 ms ticker only publishes
  * display snapshots; it never accumulates time itself. Every state change is persisted
- * to DataStore, and Reset writes completed runs (≥ 1 s) to Room.
+ * to DataStore.
+ *
+ * Behavior:
+ * - Toggle: Start → Pause → Resume.
+ * - Reset: clears the stopwatch to Idle, discarding any unsaved run. Never saves, never
+ *   emits an effect.
+ * - End: finishes the current run, persists it if ≥ 1 s and emits [StopwatchEffect.SessionSaved],
+ *   then clears the stopwatch to Idle.
  */
 class StopwatchViewModel(
     private val store: ActiveStopwatchStore,
@@ -56,7 +63,7 @@ class StopwatchViewModel(
     private var active: ActiveStopwatch = ActiveStopwatch.Idle
     private var tickerJob: Job? = null
 
-    /** Serializes DataStore writes so rapid Start/Pause/Reset intents land in order. */
+    /** Serializes DataStore writes so rapid Start/Pause/Reset/End intents land in order. */
     private val persistMutex = Mutex()
 
     init {
@@ -68,6 +75,7 @@ class StopwatchViewModel(
         when (intent) {
             StopwatchIntent.Toggle -> toggle()
             StopwatchIntent.Reset -> reset()
+            StopwatchIntent.End -> end()
         }
     }
 
@@ -140,7 +148,17 @@ class StopwatchViewModel(
         publish(now)
     }
 
+    /** Clears the stopwatch without saving anything and without emitting any effect. */
     private fun reset() {
+        if (!_state.value.isLoaded || active.status == StopwatchStatus.IDLE) return
+        active = ActiveStopwatch.Idle
+        stopTicker()
+        _state.update { it.copy(status = StopwatchStatus.IDLE, elapsedMs = 0L) }
+        persist(ActiveStopwatch.Idle)
+    }
+
+    /** Finishes the run: saves it if ≥ 1 s, emits SessionSaved, then clears to Idle. */
+    private fun end() {
         if (!_state.value.isLoaded || active.status == StopwatchStatus.IDLE) return
         val nowElapsed = timeSource.elapsedRealtime()
         val elapsed = active.elapsedMs(nowElapsed)

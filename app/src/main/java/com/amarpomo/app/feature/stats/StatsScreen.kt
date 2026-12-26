@@ -1,5 +1,11 @@
 package com.amarpomo.app.feature.stats
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,13 +26,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +58,8 @@ import com.amarpomo.app.core.glass.GlassStyle
 import com.amarpomo.app.core.glass.components.GlassCard
 import com.amarpomo.app.core.glass.components.GlassIconButton
 import com.amarpomo.app.core.glass.components.GlassSegmentedControl
+import com.amarpomo.app.core.glass.components.GlassSnackbar
+import com.amarpomo.app.core.glass.liquidGlass
 import com.amarpomo.app.core.ui.AmarTopBar
 import com.amarpomo.app.core.ui.AppIcons
 import com.amarpomo.app.core.ui.formatDuration
@@ -52,26 +68,28 @@ import com.amarpomo.app.core.ui.formatShortDate
 import com.amarpomo.app.domain.model.StatsPeriod
 import com.amarpomo.app.domain.model.StatsSnapshot
 import com.amarpomo.app.domain.model.StopwatchSession
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.nio.charset.StandardCharsets
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun StatsRoute(
     viewModel: StatsViewModel,
     darkTheme: Boolean,
-    glassEnabled: Boolean,
-    onToggleGlass: () -> Unit,
     onToggleTheme: () -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
     StatsScreen(
-        state = state,
-        onIntent = viewModel::onIntent,
+        viewModel = viewModel,
         darkTheme = darkTheme,
-        glassEnabled = glassEnabled,
-        onToggleGlass = onToggleGlass,
         onToggleTheme = onToggleTheme,
         bottomContentPadding = bottomContentPadding,
         modifier = modifier,
@@ -80,16 +98,83 @@ fun StatsRoute(
 
 @Composable
 fun StatsScreen(
-    state: StatsUiState,
-    onIntent: (StatsIntent) -> Unit,
+    viewModel: StatsViewModel,
     darkTheme: Boolean,
-    glassEnabled: Boolean,
-    onToggleGlass: () -> Unit,
     onToggleTheme: () -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val androidContext = androidx.compose.ui.platform.LocalContext.current
+
     val zone = remember { ZoneId.systemDefault() }
+
+    // --- SAF export launcher ---
+    val exportPayloadState = remember { mutableStateOf<String?>(null) }
+    val exportLauncher: ActivityResultLauncher<String> =
+        rememberLauncherForActivityResult(CreateDocument()) { uri ->
+            uri?.let {
+                exportPayloadState.value?.let { payload ->
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            androidContext.contentResolver.openOutputStream(it)?.use { output ->
+                                BufferedWriter(OutputStreamWriter(output, StandardCharsets.UTF_8)).use {
+                                    it.write(payload)
+                                }
+                            }
+                        }
+                        exportPayloadState.value = null
+                    }
+                }
+            }
+        }
+
+    // --- SAF import launcher ---
+    val importLauncher: ActivityResultLauncher<Array<String>> =
+        rememberLauncherForActivityResult(OpenDocument()) { uri ->
+            uri?.let {
+                scope.launch {
+                    val text = withContext(Dispatchers.IO) {
+                        androidContext.contentResolver.openInputStream(it)?.use { input ->
+                            BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8)).readText()
+                        } ?: ""
+                    }
+                    if (text.isNotBlank()) {
+                        viewModel.onIntent(StatsIntent.ImportData(text))
+                    }
+                }
+            }
+        }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // --- Handle ViewModel effects (ExportReady → open SAF; Imported/Failure → snackbar) ---
+    LaunchedEffect(viewModel, snackbarHostState, exportLauncher, importLauncher) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is StatsEffect.ExportReady -> {
+                    exportPayloadState.value = effect.json
+                    exportLauncher.launch("application/json")
+                }
+                is StatsEffect.Imported -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = "Imported ${effect.sessionCount} sessions",
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                is StatsEffect.Failure -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = effect.message,
+                        duration = SnackbarDuration.Long,
+                    )
+                }
+                null -> Unit
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -98,21 +183,19 @@ fun StatsScreen(
     ) {
         AmarTopBar(
             subtitle = "Insights & history",
-            glassEnabled = glassEnabled,
-            onToggleGlass = onToggleGlass,
             darkTheme = darkTheme,
             onToggleTheme = onToggleTheme,
         )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = bottomContentPadding + 28.dp),
+            contentPadding = PaddingValues(bottom = bottomContentPadding + 120.dp),
         ) {
             item(key = "period") {
                 GlassSegmentedControl(
                     options = StatsPeriod.entries,
                     selected = state.period,
-                    onSelect = { onIntent(StatsIntent.SelectPeriod(it)) },
+                    onSelect = { viewModel.onIntent(StatsIntent.SelectPeriod(it)) },
                     label = { it.shortLabel },
                     modifier = Modifier
                         .padding(horizontal = 20.dp)
@@ -124,7 +207,7 @@ fun StatsScreen(
                 item(key = "navigator") {
                     RangeNavigator(
                         state = state,
-                        onIntent = onIntent,
+                        onIntent = { viewModel.onIntent(it) },
                         modifier = Modifier
                             .padding(horizontal = 20.dp)
                             .padding(top = 14.dp),
@@ -173,7 +256,7 @@ fun StatsScreen(
                     ActivityCard(
                         snapshot = snapshot,
                         selectedBucketIndex = state.selectedBucketIndex,
-                        onSelectBucket = { onIntent(StatsIntent.SelectBucket(it)) },
+                        onSelectBucket = { viewModel.onIntent(StatsIntent.SelectBucket(it)) },
                         modifier = Modifier
                             .padding(horizontal = 20.dp)
                             .padding(top = 14.dp),
@@ -204,6 +287,36 @@ fun StatsScreen(
                         )
                     }
                 }
+            }
+
+            // Backup action card at the bottom of the list.
+            item(key = "backup") {
+                BackupCard(
+                    onExportClick = { viewModel.onIntent(StatsIntent.ExportData) },
+                    onImportClick = {
+                        importLauncher.launch(arrayOf("application/json", "text/*"))
+                    },
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 24.dp, bottom = 8.dp),
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .padding(bottom = bottomContentPadding + 8.dp),
+        ) { data ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                GlassSnackbar(message = data.visuals.message)
             }
         }
     }
@@ -606,7 +719,7 @@ private fun EmptyChartState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(3.dp))
         Text(
-            text = "Start the stopwatch and press Reset to save a run.",
+            text = "Start the stopwatch and press End to save a run.",
             color = palette.contentMuted,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
@@ -651,6 +764,61 @@ private fun SessionsHeader(
             color = palette.contentFaint,
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+@Composable
+private fun BackupCard(
+    onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalGlassPalette.current
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = GlassShapes.Card,
+        style = GlassStyle.Card,
+        contentPadding = PaddingValues(20.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "Import & export",
+                color = palette.accent,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.4.sp,
+                ),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Back up all session history to a JSON file, or restore from one.",
+                color = palette.contentMuted,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Button(
+                    onClick = onExportClick,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = "Export data")
+                }
+                Button(
+                    onClick = onImportClick,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = "Import data")
+                }
+            }
+        }
     }
 }
 

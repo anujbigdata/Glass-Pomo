@@ -12,10 +12,9 @@ Stopwatch only — no Pomodoro timer, no lap tracking.
 - **Liquid glass everywhere** — timer disc, buttons, cards, segmented control, bottom navigation and
   snackbar are real surfaces: they blur and refract the animated aurora background behind them using
   Android `RenderEffect` and AGSL `RuntimeShader` (via vendored Apache-2.0
-  [Kyant0/backdrop](https://github.com/Kyant0/backdrop) sources).
-- **Adaptive quality governor** — per-frame timings from the C++ core pick between three tiers:
-  Full (blur + lens refraction, API 33+, 0.36× recording scale), Frost (blur only, 0.26×, API 31–32
-  or after a downgrade) and Lightweight (tint + rim + shadow, no backdrop sampling).
+  [Kyant0/backdrop](https://github.com/Kyant0/backdrop) sources). Liquid glass is always on; an
+  adaptive quality governor picks Full (blur + lens refraction, API 33+), Frost (blur only,
+  API 31–32 or after a downgrade) or Lightweight (tint + rim + shadow).
 - **C++17 native core** (`libamarpomo_glass.so`) — optics solver, damped-spring integrator and EMA
   tier state machine over JNI. Every call falls back to a pure-Kotlin mirror if the library cannot
   load, so glass never crashes the app.
@@ -23,14 +22,18 @@ Stopwatch only — no Pomodoro timer, no lap tracking.
   (`accumulated + now - runningSince`); the 16 ms ticker only publishes display snapshots. Live
   state survives rotation, process death and reboot (the latter restores a running stopwatch as
   paused).
-- **Session history** — Reset writes the run to Room when it lasted at least 1 s (shorter runs are
-  discarded silently) and shows a "Session saved" snackbar.
+- **Session history** — **End** finishes the current run and writes it to Room when it lasted at
+  least 1 s (shorter runs are discarded silently) and shows a "Session saved" snackbar. **Reset**
+  only clears the stopwatch and never saves. Sessions are bucketed by start time.
+- **Import & export** — back up all session history to a versioned JSON file via the system file
+  picker, or restore from one (import replaces the full session history). Available from a card at
+  the bottom of the Stats screen.
 - **Stats** — Day (24 hourly buckets), Week (Mon–Sun), Month, Year and All-time (monthly buckets) with
   range navigation, hero total, average/longest tiles, a tappable animated bar chart with best-bucket
   marker, and the session list. All range math uses `java.time` with an explicit `ZoneId` (DST and
   midnight edges are unit-tested).
 - **Dark + light themes** — toggle in the top bar (persisted), or follow the system before the first
-  toggle. A top-bar sparkle button switches liquid glass on/off (falls back to the lightweight tier).
+  toggle.
 - **Material You-free, dependency-light** — single `:app` module, manual DI, hand-drawn vector icons,
   no Hilt, no icon pack.
 
@@ -52,7 +55,7 @@ Run from the repository root in PowerShell:
 .\gradlew.bat :app:assembleDebug
 
 # JVM unit tests (stats range math, DST/midnight bucketing, formatting, stopwatch logic,
-# ViewModels, native-engine fallbacks)
+# ViewModels, native-engine fallbacks, backup import/export)
 .\gradlew.bat :app:testDebugUnitTest
 
 # Install on a connected device
@@ -91,6 +94,7 @@ Amarpomo/
         │   │   │   ├── glass/    # LiquidGlass, GlassTokens, GlassMotion, components/, backdrop/ (vendored)
         │   │   │   └── glassnative/  # GlassNativeBridge, GlassNativeEngine, GlassOptics
         │   │   ├── domain/       # model · repository interfaces · usecases (pure Kotlin)
+        │   │   │   └── usecase/  # SaveSessionUseCase · ObserveStatsUseCase · StatsCalculator · SessionBackupUseCase
         │   │   ├── data/         # Room (local) · DataStore (store) · repository · mapper
         │   │   └── feature/
         │   │       ├── stopwatch/  # Contract · ViewModel · Screen
@@ -104,16 +108,16 @@ Dependency direction: `feature → domain ← data`; `core` never depends on fea
 ## Architecture
 
 - **MVI per feature** — `Contract.kt` (immutable `State`, sealed `Intent` / `Effect`),
-  `ViewModel` (`MutableStateFlow<State>` + `Channel<Effect>`, `onIntent`), stateless `Screen`.
-  Screens collect state with `collectAsStateWithLifecycle()`; effects are collected in
-  `LaunchedEffect`.
+  `ViewModel` (`MutableStateFlow<State>` + `Channel<Effect>` / `StateFlow<Effect?>`, `onIntent`),
+  stateless `Screen`. Screens collect state with `collectAsStateWithLifecycle()`; effects are collected
+  in `LaunchedEffect`.
 - **Manual DI** — `AppContainer` is created by `AmarPomoApplication`; ViewModels get dependencies via
   `viewModelFactory { initializer { … } }`. Both ViewModels are Activity-scoped in `AppShell` so the
   stopwatch keeps running while the Stats tab is open.
 - **Persistence** — Room table `sessions` (`startedAtEpochMs`, `endedAtEpochMs`, `durationMs`),
-  queried by start-time range. Live stopwatch state and settings (`glass_enabled`, `theme_mode`) live
+  queried by start-time range. Live stopwatch state and settings (`theme_mode`) live
   in one Preferences DataStore (`amarpomo_prefs`). Store writes from the stopwatch ViewModel are
-  serialized so quick Start/Pause/Reset transitions persist in order.
+  serialized so quick Start/Pause/Reset/End transitions persist in order.
 - **Timing rules** — elapsed = `accumulatedMs + (elapsedRealtime - runningSinceElapsedMs)` while
   running; wall clock only stamps start/end. On restore, a `runningSinceElapsedMs` greater than the
   current monotonic clock (reboot) restores as paused with the banked time intact.
@@ -134,12 +138,12 @@ Dependency direction: `feature → domain ← data`; `core` never depends on fea
    - Effects chain: `colorControls(saturation)` → `blur(blurRadiusPx)` → `lens(refractionHeight,
      refractionAmount, depthEffect, chromaticAberration)` on Full tier.
    - Then the tint fill, `Highlight` rim and `Shadow` are drawn sharp.
-3. `rememberGlassGovernor` feeds frame times to the C++ governor while the screen is RESUMED and
-   glass is on. Sustained slow frames (EMA > 18.5 ms for 36 frames) step down one tier; fast frames
+3. `rememberGlassGovernor` feeds frame times to the C++ governor while the screen is RESUMED.
+   Sustained slow frames (EMA > 18.5 ms for 36 frames) step down one tier; fast frames
    (EMA < 12.5 ms) step back up (420 frames, or 600 frames after having reached Lightweight).
-4. When glass is disabled, the governor is at Lightweight, or the API lacks `RenderEffect` (below
-   31), surfaces use `lightweightGlass` (tint, gradient rim, hairline border, shadow) and the
-   backdrop layer is not recorded at all.
+4. Liquid glass is always on. There is no user-facing glass-off toggle; when the governor reaches
+   Lightweight, or below API 31, surfaces use `lightweightGlass` (tint, gradient rim, hairline
+   border, shadow).
 
 `core/glass/backdrop/` is vendored from Kyant0/backdrop v2.0.0 with the package renamed to
 `com.amarpomo.app.core.glass.backdrop`; the license headers are kept. Local additions are limited to
@@ -172,11 +176,14 @@ JVM tests cover:
   formatters across zones
 - `StatsCalculatorTest` — period bounds, bucketing, aggregates, navigation guards, DST transitions,
   year boundaries, All-time buckets
-- `StatsViewModelTest` — period switching, range navigation guards, bucket selection, live updates
-- `StopwatchViewModelTest` — restore/sanitize, start/pause/resume persistence order, reset saving
-  threshold, snackbar effects, Today card updates
+- `StatsViewModelTest` — period switching, range navigation guards, bucket selection, live updates,
+  import/export effects
+- `StopwatchViewModelTest` — restore/sanitize, start/pause/resume persistence order, End saving
+  threshold, Reset discarding, snackbar effects, Today card updates
 - `GlassNativeEngineFallbackTest` — optics bounds, spring convergence, governor thresholds,
   downgrade/upgrade windows
+- `SessionBackupUseCaseTest` — JSON round-trip, empty export, replace-on-import, invalid format,
+  malformed JSON, missing sessions
 
 No instrumentation tests or emulator are used. UI behaviour on the physical device is verified
 manually; see `PROGRESS.md` for the latest on-device status.

@@ -1,6 +1,7 @@
 package com.amarpomo.app.data.repository
 
 import com.amarpomo.app.data.local.SessionDao
+import com.amarpomo.app.data.local.SessionEntity
 import com.amarpomo.app.data.mapper.toDomain
 import com.amarpomo.app.data.mapper.toEntity
 import com.amarpomo.app.domain.model.StopwatchSession
@@ -24,4 +25,19 @@ class SessionRepositoryImpl(
 
     override suspend fun addSession(session: StopwatchSession): Long =
         sessionDao.insert(session.toEntity())
+
+    override suspend fun exportSessions(): List<StopwatchSession> =
+        sessionDao.loadAll().map { it.toDomain() }
+
+    override suspend fun replaceAllSessions(sessions: List<StopwatchSession>) =
+        sessionDao.replaceAll(
+            sessions.map {
+                SessionEntity(
+                    id = 0L,
+                    startedAtEpochMs = it.startedAtEpochMs,
+                    endedAtEpochMs = it.endedAtEpochMs,
+                    durationMs = it.durationMs,
+                )
+            }
+        )
 }

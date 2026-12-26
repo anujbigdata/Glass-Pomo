@@ -67,10 +67,12 @@ fun GlassNavBar(
         label = "navPill",
     )
     val interactions = remember(tabs.size) { List(tabs.size) { MutableInteractionSource() } }
+
+    // Brighter, more transparent travelling pill with a subtle lift shadow.
     val pillStyle = remember(palette.isDark) {
         GlassStyle.Pill.copy(
-            surfaceOpacity = if (palette.isDark) 0.16f else 0.66f,
-            shadow = null,
+            surfaceOpacity = if (palette.isDark) 0.42f else 0.72f,
+            shadow = com.amarpomo.app.core.glass.backdrop.shadow.Shadow.Default.copy(radius = 10.dp),
         )
     }
     val pillTint = Color.White
@@ -79,7 +81,7 @@ fun GlassNavBar(
         modifier = modifier
             .fillMaxWidth()
             .height(68.dp)
-            .liquidGlass(shape = GlassShapes.NavBar, style = GlassStyle.Nav, tint = palette.glassTint)
+            .liquidGlass(shape = GlassShapes.NavBar, style = GlassStyle.Nav, tint = palette.glassTintStrong)
             .padding(6.dp)
     ) {
         val slotWidth = maxWidth / tabs.size
@@ -97,7 +99,7 @@ fun GlassNavBar(
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
                 val contentAlpha by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0.82f,
+                    targetValue = if (selected) 1f else 0.85f,
                     label = "tabAlpha",
                 )
                 Row(

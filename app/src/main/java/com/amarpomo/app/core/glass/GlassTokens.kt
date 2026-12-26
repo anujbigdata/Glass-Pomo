@@ -12,9 +12,6 @@ import com.amarpomo.app.core.glass.backdrop.highlight.Highlight
 import com.amarpomo.app.core.glass.backdrop.shadow.Shadow
 import com.amarpomo.app.core.glassnative.GlassTier
 
-/** Whether liquid glass is enabled in settings. */
-val LocalGlassEnabled = staticCompositionLocalOf { true }
-
 /** Effective quality tier from the C++ frame-time governor (`GlassTier.*`). */
 val LocalGlassTier = staticCompositionLocalOf { GlassTier.FULL }
 
@@ -88,19 +85,25 @@ data class GlassStyle(
     companion object {
         val Default = GlassStyle()
 
-        /** Cards / content surfaces — a touch more opaque for readability. */
-        val Card = GlassStyle(surfaceOpacity = 0.46f)
+        /** Cards / content surfaces — translucent tint with strong rim specular. */
+        val Card = GlassStyle(surfaceOpacity = 0.28f, rimWidthDp = 0.8f)
 
-        /** Floating bottom navigation bar. */
-        val Nav = GlassStyle(surfaceOpacity = 0.52f)
+        /** Floating bottom navigation bar — brighter, more transparent. */
+        val Nav = GlassStyle(surfaceOpacity = 0.22f, rimWidthDp = 0.9f)
 
         /** Bright travelling selection pill inside a bar or segmented control. */
-        val Pill = GlassStyle(surfaceOpacity = 0.2f, shadow = Shadow.Default.copy(radius = 12.dp))
+        val Pill = GlassStyle(surfaceOpacity = 0.28f, shadow = Shadow.Default.copy(radius = 12.dp))
 
         /** Primary call-to-action (Start / Pause). */
-        val Primary = GlassStyle(surfaceOpacity = 0.5f)
+        val Primary = GlassStyle(surfaceOpacity = 0.55f)
 
         /** Small circular icon buttons. */
-        val IconButton = GlassStyle(surfaceOpacity = 0.34f)
+        val IconButton = GlassStyle(surfaceOpacity = 0.30f)
+
+        /** Delete-style / destructive primary action. */
+        val Destructive = GlassStyle(
+            surfaceOpacity = 0.6f,
+            shadow = Shadow.Default.copy(radius = 20.dp, offset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp)),
+        )
     }
 }

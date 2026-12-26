@@ -5,13 +5,16 @@ import com.amarpomo.app.domain.model.StatsPeriod
 import com.amarpomo.app.domain.model.StopwatchSession
 import com.amarpomo.app.domain.repository.SessionRepository
 import com.amarpomo.app.domain.usecase.ObserveStatsUseCase
+import com.amarpomo.app.domain.usecase.SessionBackupUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -19,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -92,8 +96,23 @@ class StatsViewModelTest {
         )
     }
 
+    private fun countOccurrences(text: String, token: String): Int {
+        var count = 0
+        var index = 0
+        while (true) {
+            index = text.indexOf(token, index)
+            if (index < 0) break
+            count++
+            index += token.length
+        }
+        return count
+    }
+
     private fun TestScope.createViewModel(): StatsViewModel {
-        val viewModel = StatsViewModel(ObserveStatsUseCase(sessions, utc, clock))
+        val viewModel = StatsViewModel(
+            observeStats = ObserveStatsUseCase(sessions, utc, clock),
+            sessionBackup = SessionBackupUseCase(sessions),
+        )
         viewModels.put("vm-${viewModelCount++}", viewModel)
         advanceUntilIdle()
         return viewModel
@@ -376,6 +395,76 @@ class StatsViewModelTest {
         assertEquals(listOf(4L, 6L), snapshot.sessions.map { it.id })
     }
 
+    // ---------------------------------------------------------------- backup
+
+    @Test
+    fun exportData_emitsExportReadyContainingAllSessions() = statsTest {
+        val vm = createViewModel()
+        val effects = mutableListOf<StatsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.effects.collect { it?.let { effects += it } }
+        }
+
+        vm.onIntent(StatsIntent.ExportData)
+        advanceUntilIdle()
+
+        val exportReady = effects.filterIsInstance<StatsEffect.ExportReady>().singleOrNull()
+        assertNotNull(exportReady)
+        val json = requireNotNull(exportReady).json
+        assertTrue(json.contains("amarpomo-backup"))
+        assertTrue(json.contains("\"version\""))
+        assertTrue(json.contains("\"sessions\""))
+        // All 5 fixture sessions are present.
+        assertEquals(5, countOccurrences(json, "\"durationMs\""))
+    }
+
+    @Test
+    fun importData_replacesAllSessionsAndEmitsImported() = statsTest {
+        val vm = createViewModel()
+        val effects = mutableListOf<StatsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.effects.collect { it?.let { effects += it } }
+        }
+
+        val t1 = LocalDateTime.of(2026, 12, 22, 10, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val t2 = LocalDateTime.of(2026, 12, 24, 9, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val backupJson = """{
+            "format":"amarpomo-backup",
+            "version":1,
+            "exportedAt":0,
+            "sessions":[
+                {"startedAt":$t1,"endedAt":${t1 + 1000},"durationMs":1000},
+                {"startedAt":$t2,"endedAt":${t2 + 1000},"durationMs":1000}
+            ]
+        }"""
+        vm.onIntent(StatsIntent.ImportData(backupJson))
+        advanceUntilIdle()
+
+        val imported = effects.filterIsInstance<StatsEffect.Imported>().singleOrNull()
+        assertNotNull(imported)
+        assertEquals(2, requireNotNull(imported).sessionCount)
+
+        // The snapshot now reflects the imported (replaced) sessions.
+        val snapshot = requireNotNull(vm.state.value.snapshot)
+        assertEquals(2, snapshot.sessionCount)
+        assertEquals(2000L, snapshot.totalMs)
+    }
+
+    @Test
+    fun importData_invalidFormat_emitsFailure() = statsTest {
+        val vm = createViewModel()
+        val effects = mutableListOf<StatsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.effects.collect { it?.let { effects += it } }
+        }
+
+        vm.onIntent(StatsIntent.ImportData("{ not valid json }"))
+        advanceUntilIdle()
+
+        val failure = effects.filterIsInstance<StatsEffect.Failure>().singleOrNull()
+        assertNotNull(failure)
+    }
+
     // ---------------------------------------------------------------- fakes
 
     private class FakeSessionRepository(initial: List<StopwatchSession>) : SessionRepository {
@@ -399,6 +488,12 @@ class StatsViewModelTest {
         override fun observeAllSessions(): Flow<List<StopwatchSession>> = rows.map { list -> list }
 
         override suspend fun addSession(session: StopwatchSession): Long = error("not used")
+
+        override suspend fun exportSessions(): List<StopwatchSession> = rows.value
+
+        override suspend fun replaceAllSessions(sessions: List<StopwatchSession>) {
+            rows.value = sessions.sortedByDescending { it.startedAtEpochMs }
+        }
     }
 
     private companion object {

@@ -127,7 +127,9 @@ module, so `internal` is module-wide.
     and `Shadow`.
   - tier selection from `LocalGlassTier` (frame-time governor): Full (blur 8dp + lens, scale ~0.36),
     Frost (blur 16dp, scale ~0.26, no lens), Lightweight (no backdrop sampling: tint + rim + shadow).
-  - API 31–32: starts at Frost (no AGSL runtime shader). Glass disabled via settings: Lightweight.
+    Liquid glass is always on; there is no glass-off toggle. The governor may degrade to Lightweight
+    based on frame time, but the user cannot disable glass.
+  - API 31–32: starts at Frost (no AGSL runtime shader).
   - Optics (blur px, refraction height/amount px, dispersion, saturation, tint alpha, etc.) come from
     the **C++ solver** via `GlassNativeEngine.computeOptics(...)`; the Kotlin fallback mirrors the same
     math and is used automatically if `libamarpomo_glass.so` fails to load.
@@ -142,15 +144,18 @@ module, so `internal` is module-wide.
 
 ## Feature behavior notes
 
-- **Settings** persisted in DataStore (`amarpomo_prefs`): `glass_enabled` (bool, default true) and
-  `theme_mode` (`system`/`light`/`dark`, default `system`). Glass toggle + theme toggle live in the top
-  bar as glass icon buttons. Theme initial value follows system.
-- **Stopwatch screen** shows: top bar (brand + toggles), large circular liquid-glass timer disc
+- **Settings** persisted in DataStore (`amarpomo_prefs`): `theme_mode` (`system`/`light`/`dark`, default `system`).
+  Theme toggle lives in the top bar as a glass icon button. Liquid glass is always on; there is no glass-off toggle.
+- **Stopwatch screen** shows: top bar (subtitle + theme toggle), large circular liquid-glass timer disc
   (`HH:MM:SS.cc`, status label), rotating accent ring while running, controls (Reset secondary, Start /
-  Pause / Resume primary pill), and a "Today" glass summary card (total + sessions today, live from Room).
+  Pause / Resume primary pill, red **End** button to the right of Pause when running), and a "Today"
+  glass summary card (total + sessions today, live from Room).
+  - **End**: finishes the run, saves it to Room if ≥ 1 s, shows "Session saved" snackbar, clears to Idle.
+  - **Reset**: clears the stopwatch to Idle only — never saves, never emits an effect.
 - **Stats screen**: glass segmented control (Day / Week / Month / Year / All), range navigator
   (‹ › + jump-to-now, hidden/disabled for All-time), total hero + average/longest cards, tappable bar
-  chart (selected-bucket details + best marker; bars animate on data change), session list rows.
+  chart (selected-bucket details + best marker; bars animate on data change), session list rows, and a
+  bottom "Import & export" card (Export data / Import data via the system file picker).
 - Navigation: Navigation Compose, two destinations (`stopwatch`, `stats`), floating glass bottom nav bar
   with an animated traveling glass selection pill. Haptics via `LocalView.performHapticFeedback`.
 

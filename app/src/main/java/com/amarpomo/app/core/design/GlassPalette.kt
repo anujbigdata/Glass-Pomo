@@ -37,9 +37,9 @@ val DarkGlassPalette = GlassPalette(
     blobB = Color(0xFF0EA5E9), // sky
     blobC = Color(0xFF14B8A6), // teal
     blobD = Color(0xFFDB2777), // rose
-    glassTint = Color(0xFF0C1226),
-    glassTintStrong = Color(0xFF1A2444),
-    rimColor = Color.White.copy(alpha = 0.14f),
+    glassTint = Color(0xFFEEF2FF).copy(alpha = 0.10f), // translucent neutral-white
+    glassTintStrong = Color(0xFFEEF2FF).copy(alpha = 0.16f),
+    rimColor = Color.White.copy(alpha = 0.22f),        // stronger specular rim
     content = Color(0xFFF4F7FF),
     contentMuted = Color(0xFFA9B5D6),
     contentFaint = Color(0xFF6F7C9E),
@@ -59,9 +59,9 @@ val LightGlassPalette = GlassPalette(
     blobB = Color(0xFF38BDF8), // sky-400
     blobC = Color(0xFF2DD4BF), // teal-400
     blobD = Color(0xFFF472B6), // pink-400
-    glassTint = Color(0xFFFFFFFF),
-    glassTintStrong = Color(0xFFFFFFFF),
-    rimColor = Color.White.copy(alpha = 0.7f),
+    glassTint = Color(0xFFFFFFFF).copy(alpha = 0.06f), // translucent neutral-white
+    glassTintStrong = Color(0xFFFFFFFF).copy(alpha = 0.10f),
+    rimColor = Color.Black.copy(alpha = 0.10f),        // stronger specular rim
     content = Color(0xFF0B1228),
     contentMuted = Color(0xFF47537A),
     contentFaint = Color(0xFF7C88AB),

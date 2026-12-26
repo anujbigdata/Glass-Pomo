@@ -67,9 +67,9 @@ class GlassGovernorState(startingTier: Int) {
     var framesReported by mutableIntStateOf(0)
         private set
 
-    fun report(frameMs: Float, glassEnabled: Boolean) {
+    fun report(frameMs: Float) {
         if (released) return
-        val nextTier = handle.report(frameMs, glassEnabled)
+        val nextTier = handle.report(frameMs, glassEnabled = true)
         val nextScale = handle.qualityScale()
         framesReported += 1
         if (nextTier != tier) tier = nextTier
@@ -84,24 +84,25 @@ class GlassGovernorState(startingTier: Int) {
 }
 
 /**
- * Creates the app's glass governor and feeds it per-frame timings while glass is on
- * and the screen is resumed. Stops its frame loop entirely otherwise (no wake-ups).
+ * Creates the app's glass governor and feeds it per-frame timings while the screen is
+ * resumed. Liquid glass is always on; the governor only chooses the rendering tier
+ * (Full → Frost → Lightweight). Stops its frame loop entirely when not resumed.
  */
 @Composable
-fun rememberGlassGovernor(enabled: Boolean, resumed: Boolean): GlassGovernorState {
+fun rememberGlassGovernor(resumed: Boolean): GlassGovernorState {
     val startingTier = if (isRuntimeShaderSupported()) GlassTier.FULL else GlassTier.FROST
     val state = remember { GlassGovernorState(startingTier) }
     DisposableEffect(state) {
         onDispose { state.release() }
     }
-    LaunchedEffect(state, enabled, resumed) {
-        if (!enabled || !resumed) return@LaunchedEffect
+    LaunchedEffect(state, resumed) {
+        if (!resumed) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             val frameMs = (now - last) / 1_000_000f
             last = now
-            state.report(frameMs, glassEnabled = true)
+            state.report(frameMs)
         }
     }
     return state

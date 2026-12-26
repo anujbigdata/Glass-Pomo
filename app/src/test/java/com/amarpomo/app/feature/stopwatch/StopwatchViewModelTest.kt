@@ -264,10 +264,10 @@ class StopwatchViewModelTest {
         assertEquals(1, store.saved.size)
     }
 
-    // ---------------------------------------------------------------- reset
+    // ---------------------------------------------------------------- end (saves the run)
 
     @Test
-    fun reset_savesQualifyingRun_clearsStopwatch_emitsEffect_andUpdatesTodayCard() = stopwatchTest {
+    fun end_savesQualifyingRun_clearsStopwatch_emitsEffect_andUpdatesTodayCard() = stopwatchTest {
         val vm = createViewModel()
         runCurrent()
         val effects = collectEffects(vm)
@@ -277,7 +277,7 @@ class StopwatchViewModelTest {
         runCurrent()
 
         time.elapsed = 1_000L + 12_345L
-        vm.onIntent(StopwatchIntent.Reset)
+        vm.onIntent(StopwatchIntent.End)
         runCurrent()
 
         val state = vm.state.value
@@ -297,7 +297,7 @@ class StopwatchViewModelTest {
     }
 
     @Test
-    fun reset_runShorterThanOneSecond_isDiscardedSilently() = stopwatchTest {
+    fun end_runShorterThanOneSecond_isDiscardedSilently() = stopwatchTest {
         val vm = createViewModel()
         runCurrent()
         val effects = collectEffects(vm)
@@ -307,7 +307,7 @@ class StopwatchViewModelTest {
         runCurrent()
 
         time.elapsed = 5_999L // 999 ms: below the 1000 ms threshold
-        vm.onIntent(StopwatchIntent.Reset)
+        vm.onIntent(StopwatchIntent.End)
         runCurrent()
 
         assertEquals(StopwatchStatus.IDLE, vm.state.value.status)
@@ -320,7 +320,7 @@ class StopwatchViewModelTest {
     }
 
     @Test
-    fun reset_exactlyOneSecond_isSaved() = stopwatchTest {
+    fun end_exactlyOneSecond_isSaved() = stopwatchTest {
         val vm = createViewModel()
         runCurrent()
         val effects = collectEffects(vm)
@@ -330,11 +330,108 @@ class StopwatchViewModelTest {
         runCurrent()
 
         time.elapsed = 6_000L // 1000 ms: the documented inclusive threshold
-        vm.onIntent(StopwatchIntent.Reset)
+        vm.onIntent(StopwatchIntent.End)
         runCurrent()
 
         assertEquals(1_000L, sessions.inserted.single().durationMs)
         assertEquals(listOf<StopwatchEffect>(StopwatchEffect.SessionSaved(1_000L)), effects)
+    }
+
+    @Test
+    fun end_whenIdle_isANoOp() = stopwatchTest {
+        val vm = createViewModel()
+        runCurrent()
+        val effects = collectEffects(vm)
+
+        vm.onIntent(StopwatchIntent.End)
+        runCurrent()
+
+        assertEquals(StopwatchStatus.IDLE, vm.state.value.status)
+        assertTrue(store.saved.isEmpty())
+        assertTrue(sessions.inserted.isEmpty())
+        assertTrue(effects.isEmpty())
+        assertEquals(0, sessions.addCalls)
+    }
+
+    @Test
+    fun end_afterPauseAndResume_savesTotalElapsedWithOriginalStartTime() = stopwatchTest {
+        val vm = createViewModel()
+        runCurrent()
+        val effects = collectEffects(vm)
+
+        // Run 3 s → pause → idle gap → resume for 2.5 s → end.
+        time.elapsed = 1_000L
+        vm.onIntent(StopwatchIntent.Toggle)
+        runCurrent()
+
+        time.elapsed = 4_000L
+        vm.onIntent(StopwatchIntent.Toggle)
+        runCurrent()
+
+        time.elapsed = 9_000L
+        time.wall = wallStart + 120_000L
+        vm.onIntent(StopwatchIntent.Toggle)
+        runCurrent()
+
+        time.elapsed = 11_500L
+        vm.onIntent(StopwatchIntent.End)
+        runCurrent()
+
+        val saved = sessions.inserted.single()
+        assertEquals(wallStart, saved.startedAtEpochMs)
+        assertEquals(5_500L, saved.durationMs)
+        assertEquals(wallStart + 5_500L, saved.endedAtEpochMs)
+        assertEquals(listOf<StopwatchEffect>(StopwatchEffect.SessionSaved(5_500L)), effects)
+        assertEquals(5_500L, vm.state.value.todayTotalMs)
+        assertEquals(1, vm.state.value.todaySessionCount)
+    }
+
+    @Test
+    fun end_stopsTheTicker_soStateDoesNotMoveAfterClearing() = stopwatchTest {
+        val vm = createViewModel()
+        runCurrent()
+
+        time.elapsed = 1_000L
+        vm.onIntent(StopwatchIntent.Toggle)
+        runCurrent()
+        time.elapsed = 3_000L
+        vm.onIntent(StopwatchIntent.End)
+        runCurrent()
+
+        time.elapsed = 10_000L
+        advanceTimeBy(500L)
+        runCurrent()
+
+        assertEquals(StopwatchStatus.IDLE, vm.state.value.status)
+        assertEquals(0L, vm.state.value.elapsedMs)
+    }
+
+    // ---------------------------------------------------------------- reset (clears only, never saves)
+
+    @Test
+    fun reset_clearsStopwatchWithoutSavingOrEmitting() = stopwatchTest {
+        val vm = createViewModel()
+        runCurrent()
+        val effects = collectEffects(vm)
+
+        time.elapsed = 1_000L
+        vm.onIntent(StopwatchIntent.Toggle)
+        runCurrent()
+
+        time.elapsed = 1_000L + 12_345L
+        vm.onIntent(StopwatchIntent.Reset)
+        runCurrent()
+
+        val state = vm.state.value
+        assertEquals(StopwatchStatus.IDLE, state.status)
+        assertEquals(0L, state.elapsedMs)
+        assertEquals(ActiveStopwatch.Idle, store.saved.last())
+
+        // Reset must not create a session and must not emit an effect.
+        assertTrue("reset must not create a session", sessions.inserted.isEmpty())
+        assertTrue("reset must not emit a saved effect", effects.isEmpty())
+        assertEquals(0L, state.todayTotalMs)
+        assertEquals(0, state.todaySessionCount)
     }
 
     @Test
@@ -354,7 +451,7 @@ class StopwatchViewModelTest {
     }
 
     @Test
-    fun reset_afterPauseAndResume_savesTotalElapsedWithOriginalStartTime() = stopwatchTest {
+    fun reset_afterPauseAndResume_discardsRunWithoutSaving() = stopwatchTest {
         val vm = createViewModel()
         runCurrent()
         val effects = collectEffects(vm)
@@ -377,31 +474,8 @@ class StopwatchViewModelTest {
         vm.onIntent(StopwatchIntent.Reset)
         runCurrent()
 
-        val saved = sessions.inserted.single()
-        assertEquals(wallStart, saved.startedAtEpochMs)
-        assertEquals(5_500L, saved.durationMs)
-        assertEquals(wallStart + 5_500L, saved.endedAtEpochMs)
-        assertEquals(listOf<StopwatchEffect>(StopwatchEffect.SessionSaved(5_500L)), effects)
-        assertEquals(5_500L, vm.state.value.todayTotalMs)
-        assertEquals(1, vm.state.value.todaySessionCount)
-    }
-
-    @Test
-    fun reset_stopsTheTicker_soStateDoesNotMoveAfterClearing() = stopwatchTest {
-        val vm = createViewModel()
-        runCurrent()
-
-        time.elapsed = 1_000L
-        vm.onIntent(StopwatchIntent.Toggle)
-        runCurrent()
-        time.elapsed = 3_000L
-        vm.onIntent(StopwatchIntent.Reset)
-        runCurrent()
-
-        time.elapsed = 10_000L
-        advanceTimeBy(500L)
-        runCurrent()
-
+        assertTrue("reset must not create a session", sessions.inserted.isEmpty())
+        assertTrue("reset must not emit a saved effect", effects.isEmpty())
         assertEquals(StopwatchStatus.IDLE, vm.state.value.status)
         assertEquals(0L, vm.state.value.elapsedMs)
     }
@@ -448,6 +522,12 @@ class StopwatchViewModelTest {
             inserted += stored
             sessions.value = (sessions.value + stored).sortedByDescending { it.startedAtEpochMs }
             return stored.id
+        }
+
+        override suspend fun exportSessions(): List<StopwatchSession> = sessions.value
+
+        override suspend fun replaceAllSessions(sessions: List<StopwatchSession>) {
+            this.sessions.value = sessions.sortedByDescending { it.startedAtEpochMs }
         }
     }
 }

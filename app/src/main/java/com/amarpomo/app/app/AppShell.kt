@@ -45,8 +45,6 @@ private object Routes {
 fun AppShell(
     container: AppContainer,
     darkTheme: Boolean,
-    glassEnabled: Boolean,
-    onToggleGlass: () -> Unit,
     onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,8 +82,6 @@ fun AppShell(
                 StopwatchRoute(
                     viewModel = stopwatchViewModel,
                     darkTheme = darkTheme,
-                    glassEnabled = glassEnabled,
-                    onToggleGlass = onToggleGlass,
                     onToggleTheme = onToggleTheme,
                     bottomContentPadding = contentBottomPadding,
                 )
@@ -94,8 +90,6 @@ fun AppShell(
                 StatsRoute(
                     viewModel = statsViewModel,
                     darkTheme = darkTheme,
-                    glassEnabled = glassEnabled,
-                    onToggleGlass = onToggleGlass,
                     onToggleTheme = onToggleTheme,
                     bottomContentPadding = contentBottomPadding,
                 )

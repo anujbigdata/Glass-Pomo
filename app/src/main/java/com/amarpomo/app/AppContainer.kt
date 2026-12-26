@@ -16,6 +16,7 @@ import com.amarpomo.app.domain.repository.SessionRepository
 import com.amarpomo.app.domain.repository.SettingsRepository
 import com.amarpomo.app.domain.usecase.ObserveStatsUseCase
 import com.amarpomo.app.domain.usecase.SaveSessionUseCase
+import com.amarpomo.app.domain.usecase.SessionBackupUseCase
 
 /**
  * Manual dependency-injection graph (no Hilt). One lazy instance is owned by
@@ -38,4 +39,5 @@ class AppContainer(context: Context) {
 
     val saveSession: SaveSessionUseCase by lazy { SaveSessionUseCase(sessionRepository) }
     val observeStats: ObserveStatsUseCase by lazy { ObserveStatsUseCase(sessionRepository) }
+    val sessionBackup: SessionBackupUseCase by lazy { SessionBackupUseCase(sessionRepository) }
 }

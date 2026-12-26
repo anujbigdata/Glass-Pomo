@@ -25,7 +25,6 @@ import com.amarpomo.app.core.design.AmarPomoTheme
 import com.amarpomo.app.core.design.LocalGlassPalette
 import com.amarpomo.app.core.glass.GlassGovernorState
 import com.amarpomo.app.core.glass.LocalAppBackdrop
-import com.amarpomo.app.core.glass.LocalGlassEnabled
 import com.amarpomo.app.core.glass.LocalGlassScale
 import com.amarpomo.app.core.glass.LocalGlassTier
 import com.amarpomo.app.core.glass.backdrop.backdrops.layerBackdrop
@@ -38,7 +37,8 @@ import kotlinx.coroutines.launch
 /**
  * App root:
  *  - resolves theme (System / Light / Dark) from DataStore,
- *  - runs the native glass governor only while the screen is RESUMED + glass is on,
+ *  - runs the native glass governor only while the screen is RESUMED (liquid glass is
+ *    always on; the governor only picks Full / Frost / Lightweight),
  *  - records **only** the ambient background into a [LayerBackdrop] and exposes it via
  *    [LocalAppBackdrop]; every glass surface is a later sibling that samples that layer,
  *  - hosts the navigation shell above it.
@@ -51,7 +51,6 @@ fun AmarPomoRoot() {
     val settings = container.settingsRepository
     val scope = rememberCoroutineScope()
 
-    val glassEnabled by settings.glassEnabled.collectAsStateWithLifecycle(initialValue = true)
     val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
 
     val systemDark = isSystemInDarkTheme()
@@ -74,10 +73,10 @@ fun AmarPomoRoot() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val governor = rememberGlassGovernor(enabled = glassEnabled, resumed = resumed)
-    val effectiveTier = if (glassEnabled) governor.tier else GlassTier.LIGHTWEIGHT
+    val governor = rememberGlassGovernor(resumed = resumed)
+    val effectiveTier = governor.tier
     val effectiveScale = if (effectiveTier == GlassTier.LIGHTWEIGHT) 0f else governor.scale
-    val samplingActive = glassEnabled && effectiveTier != GlassTier.LIGHTWEIGHT
+    val samplingActive = effectiveTier != GlassTier.LIGHTWEIGHT
 
     AmarPomoTheme(darkTheme = darkTheme) {
         val palette = LocalGlassPalette.current
@@ -103,17 +102,12 @@ fun AmarPomoRoot() {
 
             CompositionLocalProvider(
                 LocalAppBackdrop provides backdrop,
-                LocalGlassEnabled provides glassEnabled,
                 LocalGlassTier provides effectiveTier,
                 LocalGlassScale provides effectiveScale,
             ) {
                 AppShell(
                     container = container,
                     darkTheme = darkTheme,
-                    glassEnabled = glassEnabled,
-                    onToggleGlass = {
-                        scope.launch { settings.setGlassEnabled(!glassEnabled) }
-                    },
                     onToggleTheme = {
                         scope.launch {
                             settings.setThemeMode(if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK)

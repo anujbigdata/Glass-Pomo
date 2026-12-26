@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Crown / stopwatch button -->
+    <path
+        android:pathData="M50,25.5h8a2.5,2.5 0,0 1,2.5 2.5v0.5a2.5,2.5 0,0 1,-2.5 2.5h-8a2.5,2.5 0,0 1,-2.5 -2.5v-0.5a2.5,2.5 0,0 1,2.5 -2.5z"
+        android:fillColor="#E0F2FE" />
+
+    <!-- Outer glass orb -->
+    <path
+        android:pathData="M54,54m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="36"
+                android:startY="36"
+                android:endX="74"
+                android:endY="74">
+                <item android:offset="0" android:color="#FFB8F5EC" />
+                <item android:offset="0.38" android:color="#FF6FA8FF" />
+                <item android:offset="0.74" android:color="#FF9B8CFF" />
+                <item android:offset="1" android:color="#FFF08BB8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner glass dial -->
+    <path
+        android:pathData="M54,54m-15.5,0a15.5,15.5 0,1 1,31 0a15.5,15.5 0,1 1,-31 0"
+        android:fillColor="#D90A1024" />
+
+    <!-- Specular rim highlight -->
+    <path
+        android:pathData="M40.6,47.6A15.5,15.5 0,0 1,51.2 38.6"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
+
+    <!-- Hands -->
+    <path
+        android:pathData="M54,54L54,45.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,54L61,59.2"
+        android:strokeColor="#FFA5F3FC"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+
+    <!-- Hub -->
+    <path
+        android:pathData="M54,54m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"
+        android:fillColor="#FFFFFFFF" />
+</vector>

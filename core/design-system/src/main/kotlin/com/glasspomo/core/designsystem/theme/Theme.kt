@@ -153,7 +153,7 @@ fun GlassPomoTheme(
     ) {
         LiquidGlassTheme(
             settings = effectiveSettings,
-            font = SfProTextFontFamily,
+            font = InterFontFamily,
         ) {
             LiquidDroidApp(
                 settings = effectiveSettings,

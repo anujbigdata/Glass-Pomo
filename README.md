@@ -23,7 +23,7 @@ Glass Pomo follows a multi-module Clean Architecture + MVI structure with Koin D
 | `:core:database` | Room database (`GlassPomoDatabase`), `SessionEntity`, `SessionDao`, exported schemas |
 | `:core:data` | `DataStoreSettingsDataSource`, `RoomSessionDataSource`, `AndroidTimeSource` |
 | `:core:presentation` | `UiText`, `ObserveAsEvents`, `TimeFormat`, error mappers |
-| `:core:design-system` | 11 `GlassPalette` themes, `AmbientBackground`, subsetted Apple `SF Pro` typography, LiquidDroid/Glasmio integration |
+| `:core:design-system` | 11 `GlassPalette` themes, `AmbientBackground`, downloadable **Inter** (SIL OFL 1.1) typography, LiquidDroid/Glasmio integration |
 | `:feature:stopwatch:*` | `domain`, `data`, and `presentation` for live stopwatch state machine and UI |
 | `:feature:stats:*` | `domain`, `data`, and `presentation` for period stats, chart/heatmap UI, and SAF JSON backup |
 | `vendor/liquiddroid` | Local Maven artifacts (`dev.liquiddroid`, `io.github.neoruaa.glasmio`) and attribution/license notices |
@@ -53,4 +53,4 @@ Release builds output to `app\build\outputs\apk\release\` with R8 code shrinking
 ## Licensing & Notices
 
 - Vendored LiquidDroid / Glasmio libraries and third-party license notices are located in `vendor/liquiddroid/` and `third_party/LICENSE-APACHE-2.0.txt`.
-- Bundled Apple `SF Pro` font (`core/design-system/src/main/res/font/sf_pro.ttf`) is restricted by Apple's font license; replace with an open-licensed typeface (such as Inter) before public Play Store distribution.
+- App and widget typography use **Inter** (licensed under the **SIL Open Font License 1.1**), fetched dynamically at runtime via Android Downloadable Fonts (`com.google.android.gms.fonts`) with no bundled font binaries in the APK/AAB (falling back to the system sans-serif font when offline before initial cache).

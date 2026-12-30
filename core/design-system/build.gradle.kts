@@ -10,4 +10,5 @@ android {
 dependencies {
     api(libs.bundles.liquiddroid)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.compose.ui.text.google.fonts)
 }

@@ -61,8 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasspomo.app.R
 import com.glasspomo.core.designsystem.theme.GlassPomoTheme
-import com.glasspomo.core.designsystem.theme.SfProDisplayFontFamily
-import com.glasspomo.core.designsystem.theme.SfProTextFontFamily
+import com.glasspomo.core.designsystem.theme.InterFontFamily
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
 import dev.liquiddroid.compose.GlassRecipe
@@ -148,7 +147,7 @@ internal fun WelcomeScreen(
                     text = stringResource(R.string.welcome_prompt),
                     color = Color.White,
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = SfProDisplayFontFamily,
+                        fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 27.sp,
                         lineHeight = 33.sp,
@@ -267,7 +266,7 @@ private fun WelcomeGlassInput(
             contentAlignment = Alignment.CenterStart,
         ) {
             val inputTextStyle = TextStyle(
-                fontFamily = SfProTextFontFamily,
+                fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
                 lineHeight = 22.sp,
@@ -381,7 +380,7 @@ private fun FrostedContinueButton(
                     text = title,
                     color = labelColor,
                     style = TextStyle(
-                        fontFamily = SfProTextFontFamily,
+                        fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 17.sp,
                         lineHeight = 22.sp,

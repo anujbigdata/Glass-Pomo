@@ -13,6 +13,7 @@ import androidx.core.app.ServiceCompat
 import com.glasspomo.app.MainActivity
 import com.glasspomo.app.R
 import com.glasspomo.app.widget.StopwatchWidgetProvider
+import com.glasspomo.app.widget.WidgetInterTextRenderer
 import com.glasspomo.core.domain.TimeSource
 import com.glasspomo.core.domain.util.Result
 import com.glasspomo.core.presentation.formatStopwatch
@@ -58,6 +59,7 @@ class StopwatchService : Service(), KoinComponent {
         super.onCreate()
         notificationManager = getSystemService(NotificationManager::class.java)
         createChannels()
+        WidgetInterTextRenderer.triggerPrefetchIfNeeded(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -42,6 +42,7 @@ class StopwatchWidgetProvider : AppWidgetProvider(), KoinComponent {
         appWidgetIds: IntArray,
     ) {
         runAsync {
+            WidgetInterTextRenderer.ensureLoaded(context)
             val nowElapsed = timeSource.elapsedRealtime()
             val active = loadActive(nowElapsed, timeSource.currentTimeMillis())
             StopwatchLiveState.active = active
@@ -56,7 +57,7 @@ class StopwatchWidgetProvider : AppWidgetProvider(), KoinComponent {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_TOGGLE) {
-            runAsync { toggle() }
+            runAsync { toggle(context) }
         }
     }
 
@@ -83,7 +84,8 @@ class StopwatchWidgetProvider : AppWidgetProvider(), KoinComponent {
         }
     }
 
-    private suspend fun toggle() {
+    private suspend fun toggle(context: Context) {
+        WidgetInterTextRenderer.ensureLoaded(context)
         val nowElapsed = timeSource.elapsedRealtime()
         val nowWall = timeSource.currentTimeMillis()
         val next = when (
@@ -143,12 +145,12 @@ class StopwatchWidgetProvider : AppWidgetProvider(), KoinComponent {
 
             views.setImageViewBitmap(
                 R.id.widget_time_image,
-                WidgetSfProTextRenderer.renderTimerBitmap(context, timeText),
+                WidgetInterTextRenderer.renderTimerBitmap(context, timeText),
             )
             views.setContentDescription(R.id.widget_time_image, timeText)
             views.setImageViewBitmap(
                 R.id.widget_toggle_label_image,
-                WidgetSfProTextRenderer.renderButtonLabelBitmap(context, actionLabel),
+                WidgetInterTextRenderer.renderButtonLabelBitmap(context, actionLabel),
             )
             views.setContentDescription(R.id.widget_toggle, actionLabel)
             views.setImageViewResource(

@@ -1,6 +1,19 @@
 # Glass Pomo progress
 
-## Latest change (2026-12-30, Release v0.1.0 preparation & documentation)
+## Latest change (2026-12-30, Replace SF Pro with dynamically fetched Inter font via Downloadable Fonts)
+
+- **Removed proprietary font assets**: Deleted `core/design-system/src/main/res/font/sf_pro.ttf`, `sf_pro_medium.xml`, `sf_pro_regular.xml`, and `WidgetSfProTextRenderer.kt` so zero font binaries are bundled in the APK.
+- **Dynamic Inter (SIL OFL 1.1) via Android Downloadable Fonts**:
+  - Added `androidx.compose.ui:ui-text-google-fonts` (`libs.versions.toml`, `core/design-system/build.gradle.kts`), Google Fonts provider certificates (`core/design-system/src/main/res/values/font_certs.xml`), preloaded font declarations (`preloaded_fonts.xml` + `AndroidManifest.xml`), and XML downloadable descriptors (`inter_regular.xml`, `inter_medium.xml`, `inter_semibold.xml`).
+  - Replaced `SfProTextFontFamily` / `SfProDisplayFontFamily` with `InterFontFamily` (`GoogleFont("Inter")` weights `100..900`) across `Typography.kt`, `Theme.kt`, `SettingsScreen.kt`, `WelcomeScreen.kt`, and `StopwatchScreen.kt`.
+  - Replaced `WidgetSfProTextRenderer` with `WidgetInterTextRenderer` using `FontsContractCompat.requestFont` (`name=Inter&weight=500` / `weight=600` with `tnum, case` tabular numerals and system sans-serif fallback) and updated `widget_stopwatch_preview.xml` (`@font/inter_medium`).
+- **Documentation**: Updated `README.md` and `CHANGELOG.md` to document **Inter** (SIL OFL 1.1) via Android Downloadable Fonts.
+- **Verification & Build**:
+  - Verified **11** JUnit5 test suites (**82** tests passed, `0` failed, `0` errors, `0` skipped), `:app:lintVitalRelease`, and `:app:assembleRelease` (`BUILD SUCCESSFUL`).
+  - Aligned (`zipalign -f -p 4`) and signed (`apksigner`, v3 scheme) `app/build/outputs/apk/release/GlassPomo-v0.1.0-arm64-v8a-release.apk` (`6,076,798` bytes, `0` bundled `.ttf`/`.otf` files, SHA-256 `bbfa62fb6e654742347b2d2e689ad2c061e885dcec0d3ebb7e0608781155c355`, signed with local debug cert for sideloading; not run on a physical device in this session).
+- **Next step**: Optionally commit/push the downloadable Inter font changes and publish/update the GitHub Release or build a Play Store `.aab` once an upload keystore is configured.
+
+## Previous change (2026-12-30, Release v0.1.0 preparation & documentation)
 
 - **Versioning (`app/build.gradle.kts`)**: Set `versionName = "0.1.0"` and `versionCode = 1` for the initial public pre-1.0 release.
 - **Documentation (`CHANGELOG.md`, `README.md`)**: Created `CHANGELOG.md` (Keep a Changelog 1.1.0 / SemVer 2.0.0) for `[0.1.0] - 2026-12-30` and updated `README.md` with the current LiquidDroid multi-module architecture, feature summary, build/test commands, and licensing notices.

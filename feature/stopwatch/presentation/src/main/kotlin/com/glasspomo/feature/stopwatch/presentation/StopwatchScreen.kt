@@ -65,7 +65,7 @@ import com.glasspomo.core.designsystem.components.LiquidSnackbarBanner
 import com.glasspomo.core.designsystem.theme.GlassPomoTheme
 import com.glasspomo.core.designsystem.theme.GlassPomoThemeStyle
 import com.glasspomo.core.designsystem.theme.LocalGlassPalette
-import com.glasspomo.core.designsystem.theme.SfProDisplayFontFamily
+import com.glasspomo.core.designsystem.theme.InterFontFamily
 import com.glasspomo.core.presentation.ObserveAsEvents
 import com.glasspomo.feature.stopwatch.domain.model.StopwatchStatus
 import com.kyant.capsule.ContinuousRoundedRectangle
@@ -573,7 +573,7 @@ private class BouncePull {
 }
 
 private val TimerDisplayStyle = TextStyle(
-    fontFamily = SfProDisplayFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 64.sp,
     lineHeight = 70.sp,

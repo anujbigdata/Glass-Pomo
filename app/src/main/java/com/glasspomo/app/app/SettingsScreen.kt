@@ -72,7 +72,7 @@ import com.glasspomo.core.designsystem.components.LiquidSnackbarBanner
 import com.glasspomo.core.designsystem.theme.AmbientBackground
 import com.glasspomo.core.designsystem.theme.GlassPomoTheme
 import com.glasspomo.core.designsystem.theme.GlassPomoThemeStyle
-import com.glasspomo.core.designsystem.theme.SfProTextFontFamily
+import com.glasspomo.core.designsystem.theme.InterFontFamily
 import com.glasspomo.core.designsystem.theme.paletteFor
 import com.glasspomo.core.domain.model.AppThemeStyle
 import com.glasspomo.core.domain.model.GlassPreferences
@@ -155,7 +155,7 @@ private val DarkSettingsColors = SettingsColors(
 )
 
 private val SettingsRowTextStyle = TextStyle(
-    fontFamily = SfProTextFontFamily,
+    fontFamily = InterFontFamily,
     fontSize = 17.sp,
     lineHeight = 22.sp,
     fontWeight = FontWeight.Normal,

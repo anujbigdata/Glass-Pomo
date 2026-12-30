@@ -1,6 +1,14 @@
 # Glass Pomo progress
 
-## Latest change (2026-12-30, Replace SF Pro with dynamically fetched Inter font via Downloadable Fonts)
+## Latest change (2026-12-30, Release v0.1.1)
+
+- **Versioning (`app/build.gradle.kts`, `CHANGELOG.md`)**: Bumped to `versionName = "0.1.1"` (`versionCode = 2`) and added `[0.1.1]` changelog entry for dynamically fetched **Inter** (SIL OFL 1.1) typography via Android Downloadable Fonts (`com.google.android.gms.fonts`).
+- **Verification & Build**:
+  - Verified **11** JUnit5 test suites (**82** tests passed, `0` failed, `0` errors, `0` skipped), `:app:lintVitalRelease`, and `:app:assembleRelease` (`BUILD SUCCESSFUL`).
+  - Aligned (`zipalign -f -p 4`) and signed (`apksigner`, v3 scheme) `app/build/outputs/apk/release/GlassPomo-v0.1.1-arm64-v8a-release.apk` (`6,076,798` bytes, `0` bundled `.ttf`/`.otf` files, SHA-256 `19518598c53d688a597a254eafb4451836eaa19aa5484b8444225b98402a3fb8`, signed with local debug cert for sideloading; not run on a physical device in this session).
+- **Next step**: Tag `v0.1.1` and publish GitHub Release `Glass Pomo v0.1.1` with `GlassPomo-v0.1.1-arm64-v8a-release.apk`.
+
+## Previous change (2026-12-30, Replace SF Pro with dynamically fetched Inter font via Downloadable Fonts)
 
 - **Removed proprietary font assets**: Deleted `core/design-system/src/main/res/font/sf_pro.ttf`, `sf_pro_medium.xml`, `sf_pro_regular.xml`, and `WidgetSfProTextRenderer.kt` so zero font binaries are bundled in the APK.
 - **Dynamic Inter (SIL OFL 1.1) via Android Downloadable Fonts**:

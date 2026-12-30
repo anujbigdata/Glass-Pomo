@@ -5,6 +5,13 @@ All notable changes to **Glass Pomo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-30
+
+### Changed
+- **Dynamic Inter Typography (SIL OFL 1.1)**: Switched app, Material3, LiquidDroid, and widget typography to **Inter** fetched dynamically via Android Downloadable Fonts (`com.google.android.gms.fonts`), removing all bundled font binaries from the APK.
+- **Home Screen Widget & Service**: Added non-blocking `WidgetInterTextRenderer` (`FontsContractCompat.requestFont`) with tabular numerals (`tnum, case`), system sans-serif fallback, and `preloaded_fonts` manifest prefetching.
+- **Versioning**: Bumped release version to `0.1.1` (`versionCode = 2`).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

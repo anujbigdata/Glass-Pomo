@@ -1,3 +1,2 @@
-# Add project specific ProGuard rules here.
-# Keep the JNI bridge class and its native methods.
--keep class com.amarpomo.app.core.glassnative.** { *; }
+# App-specific R8 rules can go here when runtime reflection requires them.
+# Vendored LiquidDroid JNI keep rules are supplied by its AAR consumer rules.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_local_disk_full">Storage is full. Could not save changes.</string>
+    <string name="error_local_not_found">Requested data could not be found.</string>
+    <string name="error_local_unknown">Unable to access local storage.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_start">Start</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_end">End</string>
+    <string name="today_label">TODAY</string>
+    <string name="today_no_sessions">No sessions yet</string>
+    <string name="today_one_session">1 session</string>
+    <string name="today_many_sessions">%1$d sessions</string>
+    <string name="session_saved_snackbar">Session saved · %1$s</string>
+    <string name="sessions_sheet_title">Sessions</string>
+    <string name="sessions_empty_title">No sessions yet</string>
+    <string name="sessions_empty_subtitle">Finished stopwatches will show up here.</string>
+</resources>

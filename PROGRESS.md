@@ -1,6 +1,15 @@
 # Glass Pomo progress
 
-## Latest change (2026-12-29, Stopwatch button positioning & 60%-height edge-padded Sessions sheet)
+## Latest change (2026-12-30, Release v0.1.0 preparation & documentation)
+
+- **Versioning (`app/build.gradle.kts`)**: Set `versionName = "0.1.0"` and `versionCode = 1` for the initial public pre-1.0 release.
+- **Documentation (`CHANGELOG.md`, `README.md`)**: Created `CHANGELOG.md` (Keep a Changelog 1.1.0 / SemVer 2.0.0) for `[0.1.0] - 2026-12-30` and updated `README.md` with the current LiquidDroid multi-module architecture, feature summary, build/test commands, and licensing notices.
+- **Release APK & Verification**:
+  - Verified all **11** JUnit5 test suites (**82** tests passed, `0` failed, `0` errors, `0` skipped), `:app:lintVitalRelease`, and `:app:assembleRelease` (`BUILD SUCCESSFUL`).
+  - Aligned (`zipalign -f -p 4`) and signed (`apksigner`, v3 scheme) `app/build/outputs/apk/release/GlassPomo-v0.1.0-arm64-v8a-release.apk` (`6,199,519` bytes, SHA-256 `22D8C2E88291AE6BEC46447F1F23D6D50D3C3AEA106B0456DF3D12DAEBFEAABF`, signed with local debug cert for sideloading; not run on a device in this session).
+- **Next step**: Commit/push release changes, create GitHub Release `v0.1.0` (`Glass Pomo v0.1.0`), and upload `GlassPomo-v0.1.0-arm64-v8a-release.apk` once GitHub CLI / GitHub plugin access is connected.
+
+## Previous change (2026-12-29, Stopwatch button positioning & 60%-height edge-padded Sessions sheet)
 
 - **Stopwatch action button positioning (`StopwatchScreen.kt`)**:
   - Updated `StopwatchContent` vertical spacing (`weight(0.98f)` above `00:00:00`, `28.dp` before `TodayChip`, `weight(1.04f)` before the `Reset`/`Start` button row, and `weight(0.16f)` below) so the `00:00:00` readout and `TODAY` pill remain in place while `Reset` and `Start` move down into the lower band cleanly above the bottom dock (`bounds=[79,1732][327,1980]` and `[753,1732][1001,1980]` on 1080×2340).

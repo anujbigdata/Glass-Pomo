@@ -1,32 +1,56 @@
 # Glass Pomo
 
-Glass Pomo is an Android stopwatch and session tracker built with Kotlin and Jetpack Compose. Its
-navigation shell and glass controls use LiquidDroid, vendored locally under `vendor/liquiddroid`.
-The vendored directory includes the library artifacts, source revision, and license notices.
+**Glass Pomo** (`com.glasspomo.app`) is a native Android stopwatch and session-tracking application built with Kotlin, Jetpack Compose, MVI, and a vendored LiquidDroid / Glasmio liquid-glass design system.
 
 ## Features
 
-- Stopwatch with start, pause, resume, reset, and end actions. Live state survives process restarts.
-- Session history and period-based statistics, with JSON import and export from the Stats screen.
-- A first-launch welcome screen that saves the user's name on the device.
-- A three-item LiquidDroid dock for Stopwatch, Stats, and Settings. Theme and glass controls live
-  on the Settings destination.
-- Aurora and Obsidian themes, with system, light, and dark appearance settings.
+- **Monotonic Stopwatch**: Drift-free elapsed time (`HH:MM:SS`) backed by `SystemClock.elapsedRealtime()` and DataStore persistence across process restarts and device reboots.
+- **Session Persistence & Quick Sheet**: Completed runs (`>= 1s`) are saved to Room on `End` and surfaced in a 60%-height `Sessions` bottom sheet as well as the Stats dashboard.
+- **Background Notification & Home Widget**: `StopwatchService` maintains a silent foreground timer notification while running, and `StopwatchWidgetProvider` provides a Clear Liquid Glass home screen widget with one-tap `Start` / `Pause` / `Resume`.
+- **Statistics & Heatmap**: Daily, Weekly, Monthly, Yearly, and All-Time aggregations with interactive bar charts, average/longest session metrics, a yearly activity heatmap, and long-press session editing/deletion with undo.
+- **Backup & Restore**: Versioned JSON export/import (`glasspomo-backup` v2, compatible with legacy v1) for sessions, profile name, and theme/glass preferences.
+- **Themes & Liquid Glass Controls**: 11 color themes (`Aurora`, `Obsidian`, `Moonwalker`, `Terminal`, `Ember`, `Volt`, `Citrus`, `Sunset`, `Lagoon`, `Iris`, `Cobalt`), Light/Dark/System appearance, `Liquid Glass`, `Better Performance for Glass`, `Progressive Blur`, and a live `Diffusion` slider.
+- **First-Run Onboarding**: Local profile name setup on `WelcomeScreen` with an animated deep-blue/purple/orange aurora backdrop.
 
-## Project structure
+## Architecture
 
-- `app`: app setup, navigation shell, and theme/menu state.
-- `core/domain`, `core/data`, `core/database`, `core/presentation`, and `core/design-system`:
-  shared models, persistence, presentation helpers, and LiquidDroid theme integration.
-- `feature/stopwatch` and `feature/stats`: feature-specific domain, data, and presentation code.
-- `vendor/liquiddroid`: the local LiquidDroid/Glasmio artifacts and their attribution files.
+Glass Pomo follows a multi-module Clean Architecture + MVI structure with Koin DI and Gradle convention plugins (`build-logic/convention`):
 
-## Build
+| Layer / Module | Responsibility |
+| --- | --- |
+| `:app` | Application entry point, Koin graph, `CarouselTabHost` shell, `WelcomeScreen`, `SettingsScreen`, `StopwatchService`, `StopwatchWidgetProvider` |
+| `:core:domain` | Pure Kotlin domain models, `TimeSource`, datasource contracts, `Result`/`DataError`, `ObserveStatsUseCase`, `SaveSessionUseCase`, `StatsCalculator` |
+| `:core:database` | Room database (`GlassPomoDatabase`), `SessionEntity`, `SessionDao`, exported schemas |
+| `:core:data` | `DataStoreSettingsDataSource`, `RoomSessionDataSource`, `AndroidTimeSource` |
+| `:core:presentation` | `UiText`, `ObserveAsEvents`, `TimeFormat`, error mappers |
+| `:core:design-system` | 11 `GlassPalette` themes, `AmbientBackground`, subsetted Apple `SF Pro` typography, LiquidDroid/Glasmio integration |
+| `:feature:stopwatch:*` | `domain`, `data`, and `presentation` for live stopwatch state machine and UI |
+| `:feature:stats:*` | `domain`, `data`, and `presentation` for period stats, chart/heatmap UI, and SAF JSON backup |
+| `vendor/liquiddroid` | Local Maven artifacts (`dev.liquiddroid`, `io.github.neoruaa.glasmio`) and attribution/license notices |
 
-Run from this directory in PowerShell:
+## Requirements
+
+- **Android**: Android 12+ (`minSdk = 31`, `targetSdk = 37`, `arm64-v8a`)
+- **Tooling**: JDK 17+ (built with JDK 25), Android SDK (`platforms/android-37.2`, `build-tools/37.0.0`), Gradle wrapper (`9.9.4`)
+
+## Build & Test
+
+Run from the repository root in PowerShell:
 
 ```powershell
+# Run all unit tests
+.\gradlew.bat testDebugUnitTest :core:domain:test :feature:stopwatch:domain:test :feature:stats:domain:test
+
+# Build debug APK
 .\gradlew.bat :app:assembleDebug
+
+# Build minified release APK (unsigned unless a signing config is provided)
+.\gradlew.bat :app:assembleRelease
 ```
 
-The debug APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
+Release builds output to `app\build\outputs\apk\release\` with R8 code shrinking and resource shrinking enabled.
+
+## Licensing & Notices
+
+- Vendored LiquidDroid / Glasmio libraries and third-party license notices are located in `vendor/liquiddroid/` and `third_party/LICENSE-APACHE-2.0.txt`.
+- Bundled Apple `SF Pro` font (`core/design-system/src/main/res/font/sf_pro.ttf`) is restricted by Apple's font license; replace with an open-licensed typeface (such as Inter) before public Play Store distribution.
